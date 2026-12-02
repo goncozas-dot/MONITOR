@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a1b">
+  <title>Control térmico · Almacén</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #111a1b;
+      color: #eef4ed;
+      font-synthesis: none;
+      --surface: #192424;
+      --surface-raised: #202d2c;
+      --border: #31403e;
+      --muted: #9cad9f;
+      --lime: #cdf36c;
+      --lime-dark: #28391b;
+      --coral: #ff755d;
+      --coral-dark: #422522;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input, select { font: inherit; }
+    button, select, input[type="text"] {
+      color: inherit;
+      background: #111a1b;
+      border: 1px solid #455451;
+      border-radius: 9px;
+    }
+    button { padding: 10px 14px; cursor: pointer; font-weight: 700; }
+    button:hover { border-color: var(--lime); }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+    .masthead {
+      background: #192424;
+      border-bottom: 1px solid var(--border);
+      padding: 17px max(22px, calc((100% - 1220px) / 2));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center;
+      border-radius: 13px; background: var(--lime); color: #152017;
+      font-size: 19px; font-weight: 900; transform: rotate(-5deg);
+    }
+    .brand-name { font-size: .79rem; letter-spacing: .14em; font-weight: 800; }
+    .brand-caption { color: var(--muted); font-size: .78rem; margin-top: 3px; }
+    .live-badge, .threshold {
+      display: inline-flex; align-items: center; gap: 9px;
+      border: 1px solid #46544c; border-radius: 999px;
+      padding: 8px 13px; color: #d3dfd2; font-size: .82rem; font-weight: 700;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #cdf36c88; }
+    .hero {
+      background: radial-gradient(ellipse at 82% 5%, #324735 0, #1d2b29 34%, #182323 78%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-inner {
+      max-width: 1220px; margin: auto; padding: 36px 24px 40px;
+      display: flex; justify-content: space-between; align-items: end; gap: 24px;
+    }
+    .eyebrow { color: var(--lime); font-size: .75rem; font-weight: 800; letter-spacing: .18em; }
+    h1 { font-size: clamp(2rem, 5vw, 3.8rem); letter-spacing: -.055em; line-height: 1.02; margin: 12px 0; }
+    .hero-subtitle { color: #bfcec1; max-width: 560px; margin: 0; line-height: 1.6; }
+    .threshold { flex: 0 0 auto; border-color: #697448; color: #e6f4cf; }
+    .threshold strong { color: var(--lime); font-size: 1.2rem; }
+    main { width: min(1220px, calc(100% - 36px)); margin: 27px auto 55px; }
+    .section-label {
+      color: var(--muted); font-size: .73rem; font-weight: 800;
+      letter-spacing: .15em; text-transform: uppercase; margin: 0 0 11px 2px;
+    }
+    .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 21px; }
+    .zone-card {
+      position: relative; overflow: hidden; min-height: 139px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 18px 19px;
+    }
+    .zone-card::after {
+      content: ""; position: absolute; right: -24px; top: -34px;
+      width: 115px; height: 115px; border: 1px solid #ffffff0a;
+      border-radius: 50%; box-shadow: 0 0 0 15px #ffffff04, 0 0 0 32px #ffffff03;
+    }
+    .zone-card.normal { border-left: 4px solid var(--lime); }
+    .zone-card.alert { border-left: 4px solid var(--coral); }
+    .zone-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .zone-name { color: #c1cec3; font-size: .88rem; font-weight: 650; }
+    .zone-temp { display: block; margin-top: 12px; font-size: 2rem; letter-spacing: -.05em; font-weight: 800; }
+    .zone-time { display: block; margin-top: 3px; color: var(--muted); font-size: .76rem; }
+    .status-chip { display: inline-flex; padding: 5px 9px; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .045em; }
+    .status-chip.normal { color: var(--lime); background: var(--lime-dark); }
+    .status-chip.alert { color: #ff9a87; background: var(--coral-dark); }
+    .status-chip.empty { color: #b6c1b6; background: #303b39; }
+    .workspace { display: grid; grid-template-columns: minmax(270px, .82fr) minmax(0, 1.6fr); gap: 16px; }
+    .panel {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 21px;
+    }
+    .panel-heading { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 18px; }
+    .panel-kicker { color: var(--lime); font-size: .69rem; letter-spacing: .15em; font-weight: 800; }
+    h2 { font-size: 1.17rem; margin: 5px 0 0; letter-spacing: -.02em; }
+    .form-label { display: block; color: #ccd7cc; font-size: .83rem; font-weight: 700; margin: 15px 0 7px; }
+    select, input[type="text"] { width: 100%; padding: 11px 12px; }
+    .input-note, .hint { margin: 8px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+    .entry-actions, .history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .entry-actions { margin-top: 18px; }
+    .primary { color: #162014; background: var(--lime); border-color: var(--lime); }
+    .subtle { background: #263331; }
+    .message { min-height: 1.5em; margin: 13px 0 0; font-size: .84rem; }
+    .message.error { color: #ff9986; }
+    .message.success { color: var(--lime); }
+    .chart-panel { background: linear-gradient(145deg, #1d2927, #192424 72%); }
+    .chart-tools { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+    .chart-tools label { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; margin-bottom: 5px; }
+    .chart-tools select { width: min(220px, 42vw); padding: 9px 11px; }
+    .chart-threshold {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--coral);
+      font-size: .76rem; font-weight: 700; white-space: nowrap; padding-bottom: 9px;
+    }
+    .chart-threshold::before { content: ""; width: 21px; border-top: 2px dashed var(--coral); }
+    .chart-wrap { height: 238px; margin-top: 12px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .history-panel { margin-top: 17px; }
+    .history-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .history-title { display: flex; align-items: center; gap: 12px; }
+    .history-counter { color: var(--muted); font-size: .76rem; }
+    .history-actions { justify-content: end; }
+    .filter-toggle { display: inline-flex; gap: 8px; align-items: center; color: #cbd6cc; font-size: .83rem; }
+    .filter-toggle input { accent-color: var(--lime); width: 17px; height: 17px; }
+    .file-label { display: inline-flex; align-items: center; }
+    input[type="file"] { display: none; }
+    .table-wrap { overflow-x: auto; margin: 15px -4px 0; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: .82rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid #2d3a38; }
+    th { color: #9eaea1; font-size: .69rem; letter-spacing: .08em; text-transform: uppercase; }
+    td { color: #e0e8df; }
+    .normal-text { color: var(--lime); }
+    .alert-text { color: #ff9a87; }
+    .empty-row { color: var(--muted); text-align: center; padding: 28px; }
+    .activity { margin-top: 17px; padding: 0; overflow: hidden; }
+    .activity summary {
+      cursor: pointer; list-style: none; padding: 18px 21px;
+      color: #e4eedf; font-weight: 750; display: flex; justify-content: space-between;
+    }
+    .activity summary::-webkit-details-marker { display: none; }
+    .activity summary::after { content: "+"; color: var(--lime); font-size: 1.2rem; line-height: 1; }
+    .activity[open] summary::after { content: "−"; }
+    .activity-body { padding: 0 22px 20px; border-top: 1px solid var(--border); color: #c1cec3; font-size: .87rem; line-height: 1.65; }
+    .activity-body ol { padding-left: 21px; }
+    .activity-body li { padding-left: 5px; margin: 8px 0; }
+    @media (max-width: 850px) {
+      .hero-inner { align-items: start; flex-direction: column; }
+      .workspace { grid-template-columns: 1fr; }
+      .zones { gap: 9px; }
+      .zone-card { padding: 14px; }
+    }
+    @media (max-width: 580px) {
+      .masthead { padding: 14px 18px; }
+      .live-badge { font-size: .72rem; padding: 7px 9px; }
+      .hero-inner { padding: 29px 19px; }
+      main { width: calc(100% - 24px); margin-top: 18px; }
+      .zones { grid-template-columns: 1fr; }
+      .zone-card { min-height: 112px; }
+      .zone-temp { font-size: 1.7rem; }
+      .panel { padding: 17px; }
+      .history-actions { justify-content: start; }
+      .history-heading { align-items: start; }
+      .chart-wrap { height: 210px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">°</div>
+        <div>
+          <div class="brand-name">TERMOLOG <span style="color:var(--lime)">/ 01</span></div>
+          <div class="brand-caption">Seminario de Complementación Práctica II</div>
+        </div>
+      </div>
+      <div class="live-badge"><span class="live-dot" aria-hidden="true"></span> Simulación local activa</div>
+    </div>
+    <div class="hero">
+      <div class="hero-inner">
+        <div>
+          <div class="eyebrow">CONTROL DE ALMACÉN · PC</div>
+          <h1>Temperatura<br>en cada zona.</h1>
+          <p class="hero-subtitle">Registra lecturas simuladas, observa las alertas y contrasta la regla del tablero con la predicción del modelo.</p>
+        </div>
+        <div class="threshold"><span>UMBRAL DE ALERTA</span><strong>25,0 °C</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="zone-title">
+      <h2 class="section-label" id="zone-title">01 / Última lectura por zona</h2>
+      <div id="zones" class="zones"></div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="entry-title">
+        <div class="panel-heading">
+          <div><div class="panel-kicker">NUEVA MUESTRA</div><h2 id="entry-title">Registrar lectura</h2></div>
+          <span class="status-chip empty">MANUAL</span>
+        </div>
+        <form id="entry">
+          <label class="form-label" for="zone">Zona</label>
+          <select id="zone" required>
+            <option value="Recepción">Recepción</option>
+            <option value="Almacenamiento">Almacenamiento</option>
+            <option value="Despacho">Despacho</option>
+          </select>
+          <label class="form-label" for="temp">Temperatura (°C)</label>
+          <input id="temp" type="text" inputmode="decimal" autocomplete="off"
+                 placeholder="Ejemplo: 24,9" required aria-describedby="input-note">
+          <p class="input-note" id="input-note">Admite punto o coma decimal; rango válido: −50 a 100 °C.</p>
+          <div class="entry-actions">
+            <button class="primary" type="submit">Registrar lectura</button>
+            <button class="subtle" id="series" type="button">Cargar cinco pruebas</button>
+            <button class="subtle" id="simulate-all" type="button">Simular lectura simultánea (3 zonas)</button>
+          </div>
+          <p class="input-note">La simulación genera un valor independiente de 22,0 a 28,0 °C por zona y comparte la misma hora de registro.</p>
+        </form>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel chart-panel" aria-labelledby="chart-title">
+        <div class="panel-heading">
+          <div><div class="panel-kicker">TENDENCIA RECIENTE</div><h2 id="chart-title">Temperatura por zona</h2></div>
+        </div>
+        <div class="chart-tools">
+          <div>
+            <label for="chart-zone">Zona del gráfico</label>
+            <select id="chart-zone">
+              <option value="Recepción">Recepción</option>
+              <option value="Almacenamiento">Almacenamiento</option>
+              <option value="Despacho">Despacho</option>
+            </select>
+          </div>
+          <span class="chart-threshold">Límite 25,0 °C</span>
+        </div>
+        <p class="hint" id="chart-info">Últimas 20 lecturas. La línea coral indica el umbral de alerta.</p>
+        <div class="chart-wrap"><canvas id="chart" role="img" aria-describedby="chart-info" aria-label="Gráfico de temperaturas registradas"></canvas></div>
+      </section>
+    </div>
+
+    <section class="panel history-panel" aria-labelledby="history-title">
+      <div class="history-heading">
+        <div class="history-title">
+          <div><div class="panel-kicker">02 / REGISTROS</div><h2 id="history-title">Historial de lecturas</h2></div>
+          <span class="history-counter" id="count"></span>
+        </div>
+        <div class="history-actions">
+          <label class="filter-toggle"><input type="checkbox" id="only-alerts"> Solo alertas</label>
+          <label class="subtle file-label" for="import-csv" style="padding:10px 14px;border:1px solid #455451;border-radius:9px;cursor:pointer;font-size:.88rem;font-weight:700">Importar CSV</label>
+          <input id="import-csv" type="file" accept=".csv,text/csv">
+          <button class="subtle" id="export" type="button">Descargar CSV</button>
+          <button class="subtle" id="clear" type="button">Vaciar</button>
+        </div>
+      </div>
+      <p class="hint">Los registros se conservan en este navegador. Importa <code>historial.csv</code> para visualizar también las inferencias TFLite.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th scope="col">Fecha y hora</th><th scope="col">Zona</th><th scope="col">Temperatura</th>
+            <th scope="col">Regla</th><th scope="col">Puntaje TFLite</th><th scope="col">Modelo</th><th scope="col">Diferencia</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details id="activity" class="panel activity">
+      <summary>Actividad de la práctica</summary>
+      <div class="activity-body">
+        <ol>
+          <li>Predice el estado para 23,0; 24,9; 25,0; 25,1 y 25,3 °C antes de cargar las pruebas.</li>
+          <li>Elige una zona y usa «Cargar cinco pruebas». Comprueba que desde 25,0 °C se espera ALERTA.</li>
+          <li>Registra lecturas en las otras zonas, filtra las alertas y descarga el historial como CSV.</li>
+          <li>Importa el CSV de Python y compara el estado de referencia con el puntaje y la clase del modelo TFLite.</li>
+        </ol>
+        <p class="hint">El registro manual aplica la regla de referencia. El modelo TFLite se ejecuta en monitor.py; el tablero permite importar sus resultados.</p>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    "use strict";
+    const UMBRAL = 25.0;
+    const ZONAS = ["Recepción", "Almacenamiento", "Despacho"];
+    const CLAVE = "monitor-temperatura-historial-v1";
+    const $ = (id) => document.getElementById(id);
+    const formatoTemperatura = new Intl.NumberFormat("es-PE", {
+      minimumFractionDigits: 1, maximumFractionDigits: 2
+    });
+    const formatoFecha = new Intl.DateTimeFormat("es-PE", {
+      dateStyle: "short", timeStyle: "medium"
+    });
+    const estadoRegla = (temperatura) => temperatura >= UMBRAL ? "ALERTA" : "NORMAL";
+
+    const guardados = JSON.parse(localStorage.getItem(CLAVE) || "[]");
+    if (!Array.isArray(guardados)) {
+      throw new TypeError("El historial local debe ser una lista de lecturas.");
+    }
+    let historial = guardados.map((fila) => {
+      if (!fila || !ZONAS.includes(fila.zona)) return null;
+      const temperatura = Number(fila.temperatura_c);
+      const fecha = new Date(fila.fecha_hora);
+      if (!Number.isFinite(temperatura) || temperatura < -50 || temperatura > 100 ||
+          Number.isNaN(fecha.getTime())) return null;
+      const estadoModelo = ["NORMAL", "ALERTA"].includes(fila.estado_modelo)
+        ? fila.estado_modelo : "";
+      const puntaje = fila.puntaje_modelo === "" || fila.puntaje_modelo == null
+        ? "" : Number(fila.puntaje_modelo);
+      return {
+        fecha_hora: fecha.toISOString(),
+        zona: fila.zona,
+        temperatura_c: temperatura.toFixed(1),
+        estado_regla: estadoRegla(temperatura),
+        puntaje_modelo: Number.isFinite(puntaje) && puntaje >= 0 && puntaje <= 1
+          ? puntaje.toFixed(6) : "",
+        estado_modelo: estadoModelo,
+        diferencia: estadoModelo
+          ? (estadoModelo === estadoRegla(temperatura) ? "NO" : "SI") : "",
+      };
+    }).filter(Boolean);
+
+    function guardarHistorial() {
+      localStorage.setItem(CLAVE, JSON.stringify(historial));
+    }
+
+    function mostrarMensaje(texto, tipo) {
+      $("message").textContent = texto;
+      $("message").className = `message ${tipo || ""}`;
+    }
+
+    function registrar(zone, temperaturas) {
+      const instante = Date.now();
+      const nuevas = temperaturas.map((temperatura, indice) => ({
+        fecha_hora: new Date(instante + indice * 1000).toISOString(),
+        zona: zone,
+        temperatura_c: temperatura.toFixed(1),
+        estado_regla: estadoRegla(temperatura),
+        puntaje_modelo: "",
+        estado_modelo: "",
+        diferencia: "",
+      }));
+      historial.push(...nuevas);
+      guardarHistorial();
+      $("chart-zone").value = zone;
+      renderizar();
+      mostrarMensaje(
+        `${nuevas.length === 1 ? "Lectura registrada" : "Cinco lecturas registradas"} en ${zone}.`,
+        "success"
+      );
+    }
+
+    function registrarSimultaneo() {
+      const fechaHora = new Date().toISOString();
+      const nuevas = ZONAS.map((zona) => {
+        const temperatura = Math.round((22 + Math.random() * 6) * 10) / 10;
+        return {
+          fecha_hora: fechaHora,
+          zona,
+          temperatura_c: temperatura.toFixed(1),
+          estado_regla: estadoRegla(temperatura),
+          puntaje_modelo: "",
+          estado_modelo: "",
+          diferencia: "",
+        };
+      });
+      historial.push(...nuevas);
+      guardarHistorial();
+      renderizar();
+      mostrarMensaje(
+        "Se registró una lectura simulada en las tres zonas al mismo tiempo.",
+        "success"
+      );
+    }
+
+    function parsearTemperatura(valor) {
+      const texto = valor.trim();
+      if (!/^[+-]?\d+(?:[,.]\d{1,2})?$/.test(texto)) return null;
+      const numero = Number(texto.replace(",", "."));
+      return Number.isFinite(numero) && numero >= -50 && numero <= 100 ? numero : null;
+    }
+
+    function ultimasPorZona() {
+      const ultimas = {};
+      for (const lectura of historial) {
+        if (!ultimas[lectura.zona] ||
+            Date.parse(lectura.fecha_hora) >= Date.parse(ultimas[lectura.zona].fecha_hora)) {
+          ultimas[lectura.zona] = lectura;
+        }
+      }
+      return ultimas;
+    }
+
+    function construirCelda(fila, valor) {
+      const celda = fila.insertCell();
+      celda.textContent = valor;
+      return celda;
+    }
+
+    function lecturasVisibles() {
+      const alertas = $("only-alerts").checked;
+      return historial.slice().reverse().filter((lectura) =>
+        !alertas || lectura.estado_regla === "ALERTA" || lectura.estado_modelo === "ALERTA"
+      );
+    }
+
+    function renderizar() {
+      const ultimas = ultimasPorZona();
+      $("zones").innerHTML = ZONAS.map((zona) => {
+        const lectura = ultimas[zona];
+        const estado = lectura ? estadoRegla(Number(lectura.temperatura_c)) : "Sin lecturas";
+        const clase = estado === "ALERTA" ? "alert" : (lectura ? "normal" : "empty");
+        const temperatura = lectura
+          ? `${formatoTemperatura.format(Number(lectura.temperatura_c))} °C` : "—";
+        const hora = lectura ? formatoFecha.format(new Date(lectura.fecha_hora)) : "Sin registros";
+        const estadoModelo = lectura && lectura.estado_modelo
+          ? ` · Modelo ${lectura.estado_modelo}` : "";
+        return `<article class="zone-card ${clase}">
+          <div class="zone-head"><span class="zone-name">${zona}</span>
+            <span class="status-chip ${clase}">${estado}</span></div>
+          <strong class="zone-temp">${temperatura}</strong>
+          <span class="zone-time">${hora}${estadoModelo}</span>
+        </article>`;
+      }).join("");
+
+      const visibles = lecturasVisibles();
+      const numeroAlertas = historial.filter((lectura) =>
+        lectura.estado_regla === "ALERTA" || lectura.estado_modelo === "ALERTA"
+      ).length;
+      $("count").textContent = `${visibles.length} de ${historial.length} lecturas · ${numeroAlertas} alertas`;
+      $("export").disabled = visibles.length === 0;
+      const cuerpo = $("rows");
+      cuerpo.replaceChildren();
+      if (!visibles.length) {
+        const fila = cuerpo.insertRow();
+        const celda = construirCelda(
+          fila,
+          historial.length ? "No hay alertas para mostrar." : "Todavía no hay lecturas registradas."
+        );
+        celda.colSpan = 7;
+        celda.className = "empty-row";
+      } else {
+        for (const lectura of visibles) {
+          const fila = cuerpo.insertRow();
+          construirCelda(fila, formatoFecha.format(new Date(lectura.fecha_hora)));
+          construirCelda(fila, lectura.zona);
+          construirCelda(fila, `${formatoTemperatura.format(Number(lectura.temperatura_c))} °C`);
+          const estado = estadoRegla(Number(lectura.temperatura_c));
+          const estadoCelda = construirCelda(fila, estado);
+          estadoCelda.className = estado === "ALERTA" ? "alert-text" : "normal-text";
+          construirCelda(
+            fila,
+            lectura.puntaje_modelo === "" ? "—" : Number(lectura.puntaje_modelo).toFixed(4)
+          );
+          construirCelda(fila, lectura.estado_modelo || "—");
+          construirCelda(fila, lectura.diferencia || "—");
+        }
+      }
+      dibujarGrafico();
+    }
+
+    function dibujarGrafico() {
+      const canvas = $("chart");
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const escala = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * escala);
+      canvas.height = Math.round(rect.height * escala);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(escala, escala);
+      const zona = $("chart-zone").value;
+      const datos = historial.filter((fila) => fila.zona === zona)
+        .sort((a, b) => Date.parse(a.fecha_hora) - Date.parse(b.fecha_hora))
+        .slice(-20)
+        .map((fila) => Number(fila.temperatura_c));
+      const ancho = rect.width;
+      const alto = rect.height;
+      const izq = 45, der = 16, arriba = 17, abajo = 30;
+      const piso = alto - abajo;
+      const techo = arriba;
+      if (!datos.length) {
+        ctx.fillStyle = "#9cad9f";
+        ctx.font = "14px Segoe UI, Arial";
+        ctx.fillText("Registra una muestra para ver su tendencia.", 12, 31);
+        return;
+      }
+      const minimo = Math.min(...datos, UMBRAL) - 1;
+      const maximo = Math.max(...datos, UMBRAL) + 1;
+      const y = (valor) => piso - (valor - minimo) / (maximo - minimo) * (piso - techo);
+      const x = (indice) => datos.length === 1
+        ? (izq + ancho - der) / 2
+        : izq + indice * (ancho - izq - der) / (datos.length - 1);
+      ctx.font = "12px Segoe UI, Arial";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (const valor of [minimo, UMBRAL, maximo]) {
+        const py = y(valor);
+        ctx.beginPath();
+        ctx.setLineDash(valor === UMBRAL ? [6, 5] : []);
+        ctx.strokeStyle = valor === UMBRAL ? "#ff755d" : "#354341";
+        ctx.moveTo(izq, py);
+        ctx.lineTo(ancho - der, py);
+        ctx.stroke();
+        ctx.fillStyle = valor === UMBRAL ? "#ff9a87" : "#9cad9f";
+        ctx.fillText(formatoTemperatura.format(valor), izq - 8, py);
+      }
+      ctx.setLineDash([]);
+      for (let indice = 1; indice < datos.length; indice += 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = datos[indice] >= UMBRAL ? "#ff755d" : "#cdf36c";
+        ctx.lineWidth = 2.5;
+        ctx.moveTo(x(indice - 1), y(datos[indice - 1]));
+        ctx.lineTo(x(indice), y(datos[indice]));
+        ctx.stroke();
+      }
+      datos.forEach((valor, indice) => {
+        ctx.beginPath();
+        ctx.fillStyle = valor >= UMBRAL ? "#ff755d" : "#cdf36c";
+        ctx.arc(x(indice), y(valor), 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#9cad9f";
+      ctx.fillText("Muestras en orden de registro →", izq, alto - 3);
+    }
+
+    function analizarCsv(texto, separador) {
+      const filas = [];
+      let fila = [], campo = "", citado = false;
+      for (let indice = 0; indice < texto.length; indice += 1) {
+        const caracter = texto[indice];
+        if (caracter === '"') {
+          if (citado && texto[indice + 1] === '"') {
+            campo += '"';
+            indice += 1;
+          } else {
+            citado = !citado;
+          }
+        } else if (caracter === separador && !citado) {
+          fila.push(campo);
+          campo = "";
+        } else if ((caracter === "\n" || caracter === "\r") && !citado) {
+          if (caracter === "\r" && texto[indice + 1] === "\n") indice += 1;
+          fila.push(campo);
+          if (fila.some((valor) => valor !== "")) filas.push(fila);
+          fila = [];
+          campo = "";
+        } else {
+          campo += caracter;
+        }
+      }
+      if (campo || fila.length) {
+        fila.push(campo);
+        filas.push(fila);
+      }
+      return filas;
+    }
+
+    $("entry").addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const temperatura = parsearTemperatura($("temp").value);
+      if (temperatura === null) {
+        mostrarMensaje("Ingresa una temperatura válida entre −50 y 100 °C.", "error");
+        $("temp").focus();
+        return;
+      }
+      registrar($("zone").value, [temperatura]);
+      $("temp").value = "";
+    });
+
+    $("series").addEventListener("click", () => {
+      registrar($("zone").value, [23.0, 24.9, 25.0, 25.1, 25.3]);
+    });
+
+    $("simulate-all").addEventListener("click", registrarSimultaneo);
+
+    $("chart-zone").addEventListener("change", dibujarGrafico);
+    $("only-alerts").addEventListener("change", renderizar);
+    window.addEventListener("resize", dibujarGrafico);
+
+    $("import-csv").addEventListener("change", async (evento) => {
+      const archivo = evento.target.files[0];
+      if (!archivo) return;
+      const texto = (await archivo.text()).replace(/^\uFEFF/, "");
+      const primeraLinea = texto.split(/\r?\n/, 1)[0];
+      const separador = (primeraLinea.match(/;/g) || []).length >
+        (primeraLinea.match(/,/g) || []).length ? ";" : ",";
+      const filas = analizarCsv(texto, separador);
+      if (filas.length < 2) {
+        mostrarMensaje("El CSV no contiene lecturas para importar.", "error");
+        evento.target.value = "";
+        return;
+      }
+      const cabeceras = filas[0].map((valor) => valor.trim().toLowerCase());
+      const buscarColumna = (...nombres) =>
+        cabeceras.findIndex((nombre) => nombres.includes(nombre));
+      const columna = {
+        fecha: buscarColumna("fecha_hora", "fecha y hora", "timestamp"),
+        zona: buscarColumna("zona"),
+        temperatura: buscarColumna("temperatura_c", "temperatura (°c)", "temperatura"),
+        puntaje: buscarColumna("puntaje_modelo", "puntaje tflite"),
+        modelo: buscarColumna("estado_modelo", "estado modelo"),
+      };
+      if (columna.zona < 0 || columna.temperatura < 0) {
+        mostrarMensaje("El CSV debe incluir al menos las columnas zona y temperatura.", "error");
+        evento.target.value = "";
+        return;
+      }
+      const existentes = new Set(historial.map((fila) =>
+        [fila.fecha_hora, fila.zona, fila.temperatura_c, fila.puntaje_modelo].join("|")
+      ));
+      const nuevas = [];
+      for (const fila of filas.slice(1)) {
+        const zona = fila[columna.zona];
+        const temperatura = Number((fila[columna.temperatura] || "").replace(",", "."));
+        if (!ZONAS.includes(zona) || !Number.isFinite(temperatura) ||
+            temperatura < -50 || temperatura > 100) continue;
+        const fechaTexto = columna.fecha >= 0 && fila[columna.fecha]
+          ? fila[columna.fecha] : new Date().toISOString();
+        const fecha = new Date(fechaTexto);
+        if (Number.isNaN(fecha.getTime())) continue;
+        const estadoModelo = columna.modelo >= 0 &&
+          ["NORMAL", "ALERTA"].includes(fila[columna.modelo])
+          ? fila[columna.modelo] : "";
+        const puntaje = columna.puntaje >= 0 ? Number(fila[columna.puntaje]) : NaN;
+        const lectura = {
+          fecha_hora: fecha.toISOString(),
+          zona,
+          temperatura_c: temperatura.toFixed(1),
+          estado_regla: estadoRegla(temperatura),
+          puntaje_modelo: Number.isFinite(puntaje) && puntaje >= 0 && puntaje <= 1
+            ? puntaje.toFixed(6) : "",
+          estado_modelo: estadoModelo,
+          diferencia: estadoModelo
+            ? (estadoModelo === estadoRegla(temperatura) ? "NO" : "SI") : "",
+        };
+        const clave = [
+          lectura.fecha_hora, lectura.zona, lectura.temperatura_c, lectura.puntaje_modelo
+        ].join("|");
+        if (!existentes.has(clave)) {
+          existentes.add(clave);
+          nuevas.push(lectura);
+        }
+      }
+      if (!nuevas.length) {
+        mostrarMensaje("No hay filas válidas nuevas para importar.", "error");
+      } else {
+        historial.push(...nuevas);
+        guardarHistorial();
+        renderizar();
+        mostrarMensaje(`${nuevas.length} lectura(s) importada(s) correctamente.`, "success");
+      }
+      evento.target.value = "";
+    });
+
+    $("export").addEventListener("click", () => {
+      const columnas = [
+        "fecha_hora", "zona", "temperatura_c", "estado_regla",
+        "puntaje_modelo", "estado_modelo", "diferencia"
+      ];
+      const escaparCampo = (valor) => {
+        const texto = String(valor ?? "");
+        return /[;"\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+      };
+      const contenido = [
+        columnas,
+        ...lecturasVisibles().map((lectura) => columnas.map((nombre) => lectura[nombre] ?? ""))
+      ].map((fila) => fila.map(escaparCampo).join(";")).join("\r\n");
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(
+        new Blob(["\uFEFF", contenido], { type: "text/csv;charset=utf-8" })
+      );
+      enlace.download = "historial_temperaturas.csv";
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+    });
+
+    $("clear").addEventListener("click", () => {
+      if (!historial.length ||
+          !window.confirm("¿Vaciar el historial guardado en este navegador?")) return;
+      historial = [];
+      guardarHistorial();
+      renderizar();
+      mostrarMensaje("Historial vaciado.", "success");
+    });
+
+    renderizar();
+  </script>
+</body>
+</html>
